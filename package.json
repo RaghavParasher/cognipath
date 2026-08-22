@@ -1,0 +1,21 @@
+{
+  "name": "cognipath",
+  "version": "1.0.0",
+  "description": "Adaptive AI Micro-Learning & Knowledge Flow Engine - Built for the Build Beyond Hackathon",
+  "main": "index.html",
+  "scripts": {
+    "start": "npx serve -l 3000 .",
+    "dev": "npx serve -l 3000 ."
+  },
+  "keywords": [
+    "ai",
+    "micro-learning",
+    "education",
+    "active-recall",
+    "spaced-repetition",
+    "hackathon",
+    "build-beyond"
+  ],
+  "author": "CogniPath Team",
+  "license": "MIT"
+}

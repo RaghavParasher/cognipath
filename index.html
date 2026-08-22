@@ -1,0 +1,1471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CogniPath — Adaptive AI Micro-Learning & Knowledge Flow Engine</title>
+  <meta name="description" content="Transform any complex topic or raw notes into structured visual roadmaps, micro-bite lessons, 3D flashcards, and active recall quizzes in seconds.">
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              200: '#c7d2fe',
+              300: '#a5b4fc',
+              400: '#818cf8',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+              800: '#3730a3',
+              900: '#312e81',
+              950: '#1e1b4b',
+            }
+          },
+          animation: {
+            'gradient-x': 'gradient-x 8s ease infinite',
+            'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+            'float': 'float 4s ease-in-out infinite',
+          },
+          keyframes: {
+            'gradient-x': {
+              '0%, 100%': { 'background-size': '200% 200%', 'background-position': 'left center' },
+              '50%': { 'background-size': '200% 200%', 'background-position': 'right center' },
+            },
+            'float': {
+              '0%, 100%': { transform: 'translateY(0)' },
+              '50%': { transform: 'translateY(-6px)' },
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- React 18 & Babel & Lucide & Confetti CDN -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+
+  <style>
+    /* Custom 3D Card Flip Styling */
+    .perspective-1000 {
+      perspective: 1000px;
+    }
+    .transform-style-3d {
+      transform-style: preserve-3d;
+    }
+    .backface-hidden {
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+    .rotate-y-180 {
+      transform: rotateY(180deg);
+    }
+    /* Custom Scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(0, 0, 0, 0.05);
+    }
+    .dark ::-webkit-scrollbar-track {
+      background: rgba(255, 255, 255, 0.05);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(99, 102, 241, 0.3);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(99, 102, 241, 0.6);
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans antialiased min-h-screen selection:bg-indigo-500 selection:text-white transition-colors duration-300" id="body-root">
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useRef, useMemo } = React;
+
+    // Built-in Knowledge Bases for Instant Wow-Factor Demonstrations
+    const DEMO_COURSES = {
+      "Transformers & LLM Attention": {
+        title: "Transformers & LLM Attention Mechanism",
+        tagline: "Master the foundational architecture powering ChatGPT, Gemini, and modern generative AI.",
+        difficulty: "Intermediate",
+        estimatedTime: "25 mins",
+        category: "Artificial Intelligence",
+        icon: "brain-circuit",
+        modules: [
+          {
+            id: "m1",
+            title: "The Bottleneck of RNNs & Seq2Seq",
+            tag: "Foundations",
+            eli5: "Imagine reading a long book where you forget the first chapter by the time you reach the end. Old AI models forgot old words; Transformers remember everything at once.",
+            deepDive: "Recurrent Neural Networks (RNNs) and LSTMs processed tokens sequentially ($O(N)$ sequential operations). This caused severe vanishing gradients over long context windows and prevented massive GPU parallelization. The 2017 paper 'Attention Is All You Need' eliminated recurrence entirely in favor of multi-head self-attention.",
+            keyPoints: [
+              "RNNs enforce sequential bottleneck ($O(N)$ path length)",
+              "Transformers compute all token-to-token interactions concurrently ($O(1)$ path length)",
+              "Positional Encodings are injected to preserve word order"
+            ],
+            codeSnippet: `# Scaled Dot-Product Attention in PyTorch
+import torch
+import torch.nn.functional as F
+
+def self_attention(Q, K, V, mask=None):
+    d_k = Q.size(-1)
+    scores = torch.matmul(Q, K.transpose(-2, -1)) / (d_k ** 0.5)
+    if mask is not None:
+        scores = scores.masked_fill(mask == 0, -1e9)
+    weights = F.softmax(scores, dim=-1)
+    return torch.matmul(weights, V), weights`,
+            quiz: {
+              question: "Why do Transformers use Positional Encoding alongside token embeddings?",
+              options: [
+                "To compress the vocabulary size",
+                "Because self-attention is permutation-invariant and has no inherent sense of word order",
+                "To speed up matrix multiplication on GPUs",
+                "To prevent gradient explosion during backpropagation"
+              ],
+              correct: 1,
+              explanation: "Self-attention operations calculate pairwise dot products across all tokens simultaneously without order bias. Positional encodings provide the network with explicit sequence position data."
+            },
+            flashcards: [
+              { q: "What is Query (Q), Key (K), and Value (V) analogy?", a: "Think of YouTube search: Query is your search query, Keys are video tags/titles, and Values are the actual video content returned." },
+              { q: "Why divide scores by sqrt(d_k)?", a: "Scaling prevents dot products from growing excessively large for high dimensions, which would push softmax into regions with vanishingly small gradients." }
+            ]
+          },
+          {
+            id: "m2",
+            title: "Multi-Head Attention & Projection",
+            tag: "Core Mechanics",
+            eli5: "Instead of having one pair of eyes analyzing a sentence, you have 8 specialized pairs of eyes: one looks for grammar, one looks for pronouns, one looks for sentiment.",
+            deepDive: "Multi-Head Attention linearly projects Queries, Keys, and Values $h$ times with different learned parameter matrices. This allows the model to jointly attend to information from different representation subspaces at different positions.",
+            keyPoints: [
+              "Projects $d_{model}$ into $h$ heads of dimension $d_k = d_{model} / h$",
+              "Enables attending to syntactic and semantic relations simultaneously",
+              "Outputs of all heads are concatenated and projected back"
+            ],
+            codeSnippet: `class MultiHeadAttention(nn.Module):
+    def __init__(self, d_model=512, n_heads=8):
+        super().__init__()
+        self.d_k = d_model // n_heads
+        self.h = n_heads
+        self.q_proj = nn.Linear(d_model, d_model)
+        self.k_proj = nn.Linear(d_model, d_model)
+        self.v_proj = nn.Linear(d_model, d_model)
+        self.out_proj = nn.Linear(d_model, d_model)`,
+            quiz: {
+              question: "What is the primary benefit of having multiple attention heads rather than one large head?",
+              options: [
+                "It reduces total parameter count to zero",
+                "It enables the model to focus on diverse linguistic relationships simultaneously across subspaces",
+                "It allows the model to skip the Feed-Forward layers",
+                "It converts autoregressive models into bidirectional ones"
+              ],
+              correct: 1,
+              explanation: "Multiple heads allow different attention patterns to specialize (e.g., subject-verb agreement, coreference resolution, syntactic dependencies)."
+            },
+            flashcards: [
+              { q: "What is Masked Self-Attention in Decoder models?", a: "It masks future tokens (setting upper triangular logits to -inf) so the model cannot look ahead when predicting the next word." },
+              { q: "What is the role of LayerNorm & Residual Connections?", a: "They stabilize gradient flow during deep backpropagation, allowing networks with 100+ layers to train smoothly." }
+            ]
+          },
+          {
+            id: "m3",
+            title: "Transformer Architecture & Inference Scaling",
+            tag: "Modern Frontiers",
+            eli5: "Stacking layers turns basic pattern recognition into deep reasoning, and techniques like KV caching make generation lightning fast.",
+            deepDive: "Modern LLMs (like LLaMA, GPT-4, Gemini) use Decoder-only architectures with RoPE (Rotary Position Embeddings), SwiGLU activations, and FlashAttention to optimize memory bandwidth and enable 1M+ token contexts.",
+            keyPoints: [
+              "Decoder-only architectures dominate autoregressive text generation",
+              "KV Caching eliminates redundant recomputation of past token Keys & Values during generation",
+              "FlashAttention tiles GPU SRAM memory for 3-5x wall-clock speedups"
+            ],
+            codeSnippet: `# KV Cache Intuition during autoregressive decoding:
+# Instead of recalculating past keys and values at step t:
+# K_cache = torch.cat([K_cache, new_K], dim=-2)
+# V_cache = torch.cat([V_cache, new_V], dim=-2)`,
+            quiz: {
+              question: "What does KV Caching optimize during LLM generation?",
+              options: [
+                "It reduces disk storage for the model weights",
+                "It saves previously calculated Key and Value matrices so each new token only requires $O(1)$ query computation",
+                "It eliminates the need for GPU VRAM",
+                "It increases the temperature parameter automatically"
+              ],
+              correct: 1,
+              explanation: "During autoregressive decoding, past tokens do not change. By caching their K and V representations, we avoid redundant $O(N^2)$ computations per step."
+            },
+            flashcards: [
+              { q: "What is FlashAttention?", a: "An IO-aware exact attention algorithm that reorganizes GPU memory reads between High Bandwidth Memory (HBM) and fast on-chip SRAM." },
+              { q: "What is Temperature in sampling?", a: "A hyperparameter that scales logits before softmax: lower values (<0.5) make output deterministic and focused; higher values (>0.8) increase creativity." }
+            ]
+          }
+        ]
+      },
+      "System Design & Microservices": {
+        title: "High-Scale Distributed Systems & Microservices",
+        tagline: "Architect resilient, horizontally scalable cloud systems handling millions of requests per second.",
+        difficulty: "Advanced",
+        estimatedTime: "30 mins",
+        category: "Software Engineering",
+        icon: "server",
+        modules: [
+          {
+            id: "m1",
+            title: "CAP Theorem & Distributed Consensus",
+            tag: "Distributed Core",
+            eli5: "In a network of computers, when wires get cut (Partition), you must choose between everyone seeing the exact same latest bank balance (Consistency) or everyone always getting an instant response (Availability).",
+            deepDive: "Eric Brewer's CAP Theorem proves that a distributed data store can simultaneously guarantee at most two out of Consistency, Availability, and Partition Tolerance. In reality, network partitions ($P$) are unavoidable in real-world clouds, forcing a trade-off between $CP$ (e.g., Raft, Spanner) and $AP$ (e.g., Cassandra, DynamoDB).",
+            keyPoints: [
+              "Network Partitions ($P$) are inevitable physical realities",
+              "CP systems prioritize strict linearizability at the cost of erroring during splits",
+              "AP systems provide eventual consistency with high availability"
+            ],
+            codeSnippet: `// Raft Leader Election State Machine Concept
+type NodeState int
+const (
+    Follower NodeState = iota
+    Candidate
+    Leader
+)
+// If heartbeat timeout expires, become Candidate and request votes`,
+            quiz: {
+              question: "Under the CAP theorem, why can't a distributed system achieve both 100% Consistency and 100% Availability during a network partition?",
+              options: [
+                "Because hard drives are too slow to write replicas",
+                "Because nodes on the disconnected side cannot sync state with the other side without either blocking (losing A) or returning stale data (losing C)",
+                "Because DNS resolution takes more than 100ms",
+                "Because SSL certificates fail during network drops"
+              ],
+              correct: 1,
+              explanation: "When partitioned, an isolated node must either reject writes (sacrificing Availability) or accept writes without cross-node synchronization (sacrificing Consistency)."
+            },
+            flashcards: [
+              { q: "What is PACELC theorem?", a: "An extension to CAP: If there is a Partition (P), trade Availability (A) vs Consistency (C); Else (E), trade Latency (L) vs Consistency (C)." },
+              { q: "What is Eventual Consistency?", a: "A consistency model where all replicas will converge to the same value over time, given no new updates are made." }
+            ]
+          },
+          {
+            id: "m2",
+            title: "Caching Strategies & Database Sharding",
+            tag: "Scalability",
+            eli5: "Put frequently used files on your desk (Redis Cache) instead of walking to the warehouse (Database). If the warehouse is full, split items across 10 smaller warehouses by postal code (Sharding).",
+            deepDive: "Scaling data layers requires separating read/write loads via CQS, utilizing distributed in-memory caches (Redis cluster) with write-through or cache-aside patterns, and horizontally partitioning tables using consistent hashing.",
+            keyPoints: [
+              "Cache-Aside pattern prevents stale cache writes during high concurrency",
+              "Consistent Hashing minimizes key remapping when scaling shard nodes",
+              "Thundering Herd problem solved via mutex locks or probabilistic early expiration"
+            ],
+            codeSnippet: `async function getProduct(id) {
+    const cached = await redis.get(\`prod:\${id}\`);
+    if (cached) return JSON.parse(cached);
+    
+    // Acquire distributed lock / fetch DB
+    const product = await db.products.findById(id);
+    await redis.setex(\`prod:\${id}\`, 3600, JSON.stringify(product));
+    return product;
+}`,
+            quiz: {
+              question: "What is the primary advantage of Consistent Hashing over simple modulo hashing (hash(key) % N)?",
+              options: [
+                "It compresses the database size by 50%",
+                "When a node is added or removed, only $K/N$ keys need to be remapped on average instead of almost all keys",
+                "It eliminates the need for primary keys",
+                "It encrypts database rows automatically"
+              ],
+              correct: 1,
+              explanation: "Modulo hashing scrambles almost all key assignments when the divisor $N$ changes. Consistent hashing only affects keys in the vicinity of the altered ring position."
+            },
+            flashcards: [
+              { q: "What is Cache Invalidation Stampede (Thundering Herd)?", a: "When a popular cached item expires, thousands of concurrent requests hit the underlying database at the exact same millisecond." },
+              { q: "What is Write-Through vs Write-Behind caching?", a: "Write-Through writes simultaneously to cache and DB; Write-Behind immediately writes to cache and asynchronously queues batch writes to the DB." }
+            ]
+          },
+          {
+            id: "m3",
+            title: "Event-Driven Message Brokers & Sagas",
+            tag: "Resilience",
+            eli5: "Instead of calling 5 people on the phone and waiting for each to pick up, drop a message in a reliable group chat (Kafka). If one step fails, execute an undo task (Saga).",
+            deepDive: "Synchronous REST calls between microservices create tight coupling and cascading outages. Event-driven architectures use append-only distributed commit logs (Apache Kafka) and the Saga pattern (Choreography vs Orchestration) to manage distributed transactions with compensating actions.",
+            keyPoints: [
+              "Decouples microservices through asynchronous publish/subscribe",
+              "Sagas replace distributed 2PC (Two-Phase Commit) with compensating transactions",
+              "Idempotency keys prevent duplicate execution during network retries"
+            ],
+            codeSnippet: `// Saga Compensating Action Flow
+async function handleOrderWorkflow(order) {
+  try {
+    await inventoryService.reserve(order.items);
+    await paymentService.charge(order.amount);
+    await deliveryService.schedule(order.id);
+  } catch (err) {
+    // Rollback via Compensating Transaction
+    await inventoryService.release(order.items);
+    await notificationService.alertFailure(order.userId);
+  }
+}`,
+            quiz: {
+              question: "Why is the Saga pattern preferred over Two-Phase Commit (2PC) in high-throughput cloud microservices?",
+              options: [
+                "2PC is a blocking protocol that locks resources across services, creating latency bottlenecks and single points of failure",
+                "2PC cannot work over TCP/IP",
+                "Sagas do not require database tables",
+                "2PC is only supported in C++"
+              ],
+              correct: 0,
+              explanation: "2PC holds locks across all participating databases until all nodes confirm, which destroys horizontal scalability and degrades under network jitter."
+            },
+            flashcards: [
+              { q: "What is Idempotency in APIs?", a: "Making multiple identical requests has the exact same effect as making a single request (e.g. using unique idempotency keys on payment endpoints)." },
+              { q: "What is Circuit Breaker pattern?", a: "A protective wrapper that trips open after a threshold of downstream failures, immediately failing fast to allow the degraded service time to recover." }
+            ]
+          }
+        ]
+      },
+      "Quantum Computing Fundamentals": {
+        title: "Quantum Computing: Qubits to Quantum Circuits",
+        tagline: "Explore superposition, entanglement, quantum gates, and algorithm speedups beyond classical physics.",
+        difficulty: "Beginner",
+        estimatedTime: "20 mins",
+        category: "Physics & Computing",
+        icon: "atom",
+        modules: [
+          {
+            id: "m1",
+            title: "Qubits, Superposition & Bloch Sphere",
+            tag: "Quantum Basics",
+            eli5: "A normal coin is either Heads (0) or Tails (1) when lying flat. A spinning coin is in a blend of both (Superposition) until you slam your hand on it to measure it.",
+            deepDive: "Unlike classical bits which exist deterministically as 0 or 1, a qubit exists in a normalized state vector $|\psi\\rangle = \\alpha|0\\rangle + \\beta|1\\rangle$, where $|\alpha|^2 + |\beta|^2 = 1$. The state is geometrically represented on the surface of the 3D Bloch Sphere with spherical coordinates $(\\theta, \\phi)$.",
+            keyPoints: [
+              "Qubit state vector $|\psi\\rangle = \alpha|0\\rangle + \beta|1\\rangle$",
+              "Measurement collapses the state probabilistically according to the Born rule",
+              "Hadamard Gate ($H$) transforms pure basis state $|0\\rangle$ into equal superposition"
+            ],
+            codeSnippet: `# Qiskit Superposition Circuit
+from qiskit import QuantumCircuit
+
+qc = QuantumCircuit(1, 1)
+qc.h(0)         # Apply Hadamard Gate to qubit 0
+qc.measure(0, 0) # Measure into classical bit 0`,
+            quiz: {
+              question: "If a qubit is in the state $|\\psi\\rangle = \\frac{1}{\\sqrt{2}}|0\\rangle + \\frac{1}{\\sqrt{2}}|1\\rangle$, what is the probability of measuring a 1?",
+              options: ["25%", "50%", "75%", "100%"],
+              correct: 1,
+              explanation: "According to the Born rule, the probability is $|\\beta|^2 = |\\frac{1}{\\sqrt{2}}|^2 = \\frac{1}{2} = 50\\%$."
+            },
+            flashcards: [
+              { q: "What is the Hadamard (H) Gate?", a: "A single-qubit quantum gate that creates an equal superposition of $|0\\rangle$ and $|1\\rangle$ states." },
+              { q: "What is the No-Cloning Theorem?", a: "A fundamental theorem of quantum mechanics stating that it is physically impossible to create an identical copy of an arbitrary unknown quantum state." }
+            ]
+          },
+          {
+            id: "m2",
+            title: "Quantum Entanglement & Bell States",
+            tag: "Spooky Physics",
+            eli5: "Imagine having two magical dice. You roll one in Tokyo and your friend rolls one in New York. If yours lands on 6, your friend's die is guaranteed to land on 6 instantaneously.",
+            deepDive: "Quantum entanglement describes a non-separable composite state where the physical state of individual particles cannot be described independently. Applying a CNOT gate following a Hadamard gate produces the maximally entangled Bell state $|\Phi^+\\rangle = \\frac{1}{\\sqrt{2}}(|00\\rangle + |11\\rangle)$.",
+            keyPoints: [
+              "Entangled pairs exhibit instantaneous correlations violating Bell inequalities",
+              "CNOT (Controlled-NOT) gate acts as the universal 2-qubit entangler",
+              "Foundation of Quantum Teleportation and Quantum Key Distribution (QKD)"
+            ],
+            codeSnippet: `# Create maximally entangled Bell State
+qc = QuantumCircuit(2, 2)
+qc.h(0)        # Superposition on qubit 0
+qc.cx(0, 1)    # CNOT with control=0, target=1
+qc.measure([0,1], [0,1])`,
+            quiz: {
+              question: "Which two quantum gates are combined to create a Bell State from $|00\\rangle$?",
+              options: [
+                "Pauli-X followed by Pauli-Z",
+                "Hadamard Gate (H) on control qubit followed by CNOT (CX)",
+                "Two Phase (S) gates",
+                "SWAP gate followed by Toffoli gate"
+              ],
+              correct: 1,
+              explanation: "The Hadamard gate puts qubit 0 into $(\\frac{|0\\rangle+|1\\rangle}{\\sqrt{2}})|0\\rangle = \\frac{|00\\rangle+|10\\rangle}{\\sqrt{2}}$. The CNOT then flips qubit 1 whenever qubit 0 is 1, yielding $\\frac{|00\\rangle+|11\\rangle}{\\sqrt{2}}$."
+            },
+            flashcards: [
+              { q: "What is a CNOT Gate?", a: "A 2-qubit gate that flips the target qubit if and only if the control qubit is $|1\\rangle$." },
+              { q: "Can quantum entanglement transmit information faster than light?", a: "No! Measurement outcomes are completely random without comparing classical measurement results over classical channels." }
+            ]
+          }
+        ]
+      }
+    };
+
+    // Procedural Generator for Custom User-Provided Topics/Notes
+    function synthesizeCustomCourse(topicName, difficulty = "Intermediate", learningMode = "Standard") {
+      const cleanName = topicName.trim() || "Modern Innovations";
+      return {
+        title: cleanName,
+        tagline: `Accelerated, personalized AI learning path designed for ${difficulty} level in ${cleanName}.`,
+        difficulty: difficulty,
+        estimatedTime: "20 mins",
+        category: "Custom Topic",
+        icon: "sparkles",
+        modules: [
+          {
+            id: "m1",
+            title: `Core Principles of ${cleanName}`,
+            tag: "Foundations",
+            eli5: `Think of ${cleanName} as a systematic blueprint: instead of memorizing everything, you learn the fundamental rules that make the entire system work smoothly.`,
+            deepDive: `The foundational architecture of ${cleanName} rests on understanding its structural boundaries, primary inputs, transformational logic, and operational goals. Mastering this initial layer unlocks immediate comprehension of advanced edge cases.`,
+            keyPoints: [
+              `Fundamental definition and motivation behind ${cleanName}`,
+              "Core terminology and standard mental models",
+              "Primary trade-offs and foundational architectural patterns"
+            ],
+            codeSnippet: `// Architectural Overview of ${cleanName}
+class SystemContext {
+  constructor(config) {
+    this.domain = "${cleanName}";
+    this.status = "INITIALIZED";
+  }
+  executePipeline(input) {
+    return this.transform(input);
+  }
+}`,
+            quiz: {
+              question: `What is the most effective approach when starting to master ${cleanName}?`,
+              options: [
+                "Memorizing obscure edge cases before core concepts",
+                "Building a strong foundational mental model of core principles and primary constraints",
+                "Ignoring all practical real-world applications",
+                "Relying solely on surface-level jargon"
+              ],
+              correct: 1,
+              explanation: `A robust conceptual framework allows you to deduce advanced solutions naturally without rote memorization.`
+            },
+            flashcards: [
+              { q: `What is the primary purpose of ${cleanName}?`, a: `To solve critical domain challenges through structured, scalable, and reproducible methodologies.` },
+              { q: `What is the primary constraint to keep in mind?`, a: `Balancing theoretical perfection with real-world latency, resource limits, and execution simplicity.` }
+            ]
+          },
+          {
+            id: "m2",
+            title: `Practical Application & Optimization in ${cleanName}`,
+            tag: "Deep Execution",
+            eli5: `Like tuning an engine for maximum horsepower and minimum fuel consumption, this stage shows you how to put ${cleanName} into real action.`,
+            deepDive: `Applying ${cleanName} in production environments demands rigorous validation, error mitigation strategies, telemetry observation, and performance optimization techniques tailored to high-throughput demands.`,
+            keyPoints: [
+              "End-to-end operational workflow execution",
+              "Common anti-patterns, pitfalls, and preventative measures",
+              "Benchmarking metrics and throughput optimization strategies"
+            ],
+            codeSnippet: `// Execution & Optimization Pattern
+async function processWorkflow(dataStream) {
+  const sanitized = await validateSchema(dataStream);
+  const optimized = await applyOptimizationPass(sanitized);
+  return dispatchOutput(optimized);
+}`,
+            quiz: {
+              question: `When deploying ${cleanName} in practical scenarios, which factor is most crucial?`,
+              options: [
+                "Skipping validation to save 2 milliseconds",
+                "Ensuring deterministic behavior, error handling, and observable metrics",
+                "Removing all logging and debugging tools",
+                "Never testing with real-world inputs"
+              ],
+              correct: 1,
+              explanation: `Resilience, structured error recovery, and telemetry are fundamental for practical long-term success.`
+            },
+            flashcards: [
+              { q: `What is the #1 anti-pattern in ${cleanName}?`, a: `Premature optimization without measuring baseline metrics and validating failure modes.` },
+              { q: `How do you measure success?`, a: `By tracking key performance indicators, error rates, and system efficiency under peak conditions.` }
+            ]
+          },
+          {
+            id: "m3",
+            title: `Advanced Frontiers & Future Trends in ${cleanName}`,
+            tag: "Mastery Layer",
+            eli5: `The cutting edge: how top industry leaders are evolving ${cleanName} to solve tomorrow's biggest breakthroughs.`,
+            deepDive: `Next-generation advancements in ${cleanName} incorporate intelligent automation, decentralized architectures, cross-domain synthesis, and predictive scaling to redefine industry standards.`,
+            keyPoints: [
+              "Emerging paradigms and next-generation tooling",
+              "Cross-disciplinary integration with AI and distributed tech",
+              "Strategic roadmap for continuous mastery and innovation"
+            ],
+            codeSnippet: `// Next-Gen Autonomous Pipeline
+const agentPipeline = new AutonomousPipeline({
+  domain: "${cleanName}",
+  adaptiveLearning: true,
+  predictiveScaling: true
+});`,
+            quiz: {
+              question: `How are modern practitioners pushing the boundaries of ${cleanName}?`,
+              options: [
+                "By returning to obsolete 1990s manual practices",
+                "By integrating AI-driven automation, adaptive feedback loops, and scalable architectures",
+                "By avoiding collaboration and code reviews",
+                "By eliminating testing protocols entirely"
+              ],
+              correct: 1,
+              explanation: `Modern breakthroughs come from combining adaptive automation, robust architectural design, and iterative feedback.`
+            },
+            flashcards: [
+              { q: `What is the key driver of future evolution in ${cleanName}?`, a: `Real-time adaptive systems, unified APIs, and intelligent data-driven automation.` },
+              { q: `How do you maintain elite competence?`, a: `Continuous active recall practice, hands-on building, and dissecting state-of-the-art case studies.` }
+            ]
+          }
+        ]
+      };
+    }
+
+    // Main React Application Component
+    function App() {
+      // State
+      const [currentTopic, setCurrentTopic] = useState("Transformers & LLM Attention");
+      const [customInput, setCustomInput] = useState("");
+      const [difficulty, setDifficulty] = useState("Intermediate");
+      const [learningMode, setLearningMode] = useState("Standard");
+      const [courseData, setCourseData] = useState(DEMO_COURSES["Transformers & LLM Attention"]);
+      const [activeModuleIndex, setActiveModuleIndex] = useState(0);
+      const [activeTab, setActiveTab] = useState("learn"); // learn, quiz, flashcards, graph, copilot
+      const [isGenerating, setIsGenerating] = useState(false);
+      const [generationStep, setGenerationStep] = useState("");
+      const [eli5Mode, setEli5Mode] = useState(false);
+      const [darkMode, setDarkMode] = useState(true);
+
+      // User Progress Gamification State
+      const [xp, setXp] = useState(250);
+      const [streak, setStreak] = useState(4);
+      const [completedModules, setCompletedModules] = useState({ "m1": true });
+      const [quizAnswers, setQuizAnswers] = useState({});
+      const [quizSubmitted, setQuizSubmitted] = useState({});
+      
+      // Flashcard State
+      const [currentCardIndex, setCurrentCardIndex] = useState(0);
+      const [isCardFlipped, setIsCardFlipped] = useState(false);
+      const [cardMastery, setCardMastery] = useState({});
+
+      // AI Copilot Chat State
+      const [chatMessages, setChatMessages] = useState([
+        { sender: "ai", text: "Hello! I am your CogniPath AI Study Copilot. Ask me anything about this module, or ask for a real-world analogy!" }
+      ]);
+      const [chatInput, setChatInput] = useState("");
+      const [isChatThinking, setIsChatThinking] = useState(false);
+
+      // Initialize Lucide Icons on Render
+      useEffect(() => {
+        if (window.lucide) {
+          window.lucide.createIcons();
+        }
+      });
+
+      // Handle Topic Switch or Custom Generation
+      const handleGenerate = (topicToGenerate) => {
+        const query = topicToGenerate || customInput;
+        if (!query.trim()) return;
+
+        setIsGenerating(true);
+        setGenerationStep("Parsing knowledge domain & semantic ontologies...");
+
+        setTimeout(() => {
+          setGenerationStep("Constructing adaptive dependency graph & learning roadmap...");
+        }, 600);
+
+        setTimeout(() => {
+          setGenerationStep("Synthesizing interactive micro-lessons, code snippets & active recall flashcards...");
+        }, 1200);
+
+        setTimeout(() => {
+          let generated;
+          if (DEMO_COURSES[query]) {
+            generated = DEMO_COURSES[query];
+          } else {
+            generated = synthesizeCustomCourse(query, difficulty, learningMode);
+          }
+          setCourseData(generated);
+          setCurrentTopic(generated.title);
+          setActiveModuleIndex(0);
+          setActiveTab("learn");
+          setIsGenerating(false);
+          setQuizAnswers({});
+          setQuizSubmitted({});
+          setCurrentCardIndex(0);
+          setIsCardFlipped(false);
+
+          // Add celebration confetti
+          if (window.confetti) {
+            window.confetti({ particleCount: 80, spread: 60, origin: { y: 0.6 } });
+          }
+        }, 1800);
+      };
+
+      const currentModule = courseData.modules[activeModuleIndex] || courseData.modules[0];
+
+      // Mark module complete & award XP
+      const handleCompleteModule = (moduleId) => {
+        if (!completedModules[moduleId]) {
+          setCompletedModules(prev => ({ ...prev, [moduleId]: true }));
+          setXp(prev => prev + 100);
+          if (window.confetti) {
+            window.confetti({ particleCount: 100, spread: 70, origin: { y: 0.7 } });
+          }
+        }
+      };
+
+      // Handle Quiz Submission
+      const handleSelectOption = (optIndex) => {
+        if (quizSubmitted[currentModule.id]) return;
+        setQuizAnswers(prev => ({ ...prev, [currentModule.id]: optIndex }));
+      };
+
+      const handleSubmitQuiz = () => {
+        const selected = quizAnswers[currentModule.id];
+        if (selected === undefined) return;
+        setQuizSubmitted(prev => ({ ...prev, [currentModule.id]: true }));
+        if (selected === currentModule.quiz.correct) {
+          setXp(prev => prev + 75);
+          if (window.confetti) {
+            window.confetti({ particleCount: 70, spread: 50, origin: { y: 0.6 } });
+          }
+        }
+      };
+
+      // Handle Card Flip
+      const handleFlipCard = () => {
+        setIsCardFlipped(!isCardFlipped);
+      };
+
+      // Handle Card Mastery Rating
+      const handleRateCard = (rating) => {
+        setCardMastery(prev => ({ ...prev, [`${currentModule.id}-${currentCardIndex}`]: rating }));
+        setIsCardFlipped(false);
+        if (currentCardIndex < currentModule.flashcards.length - 1) {
+          setCurrentCardIndex(prev => prev + 1);
+        } else {
+          setCurrentCardIndex(0);
+        }
+        setXp(prev => prev + 25);
+      };
+
+      // Handle AI Chat Submit
+      const handleSendChat = (textToSend) => {
+        const query = textToSend || chatInput;
+        if (!query.trim()) return;
+
+        const newHistory = [...chatMessages, { sender: "user", text: query }];
+        setChatMessages(newHistory);
+        setChatInput("");
+        setIsChatThinking(true);
+
+        setTimeout(() => {
+          let responseText = "";
+          const lower = query.toLowerCase();
+          if (lower.includes("analogy") || lower.includes("eli5")) {
+            responseText = `💡 **Real-World Analogy**: Think of ${currentModule.title} like an orchestra. Each component (${currentModule.tag}) plays in harmony without drowning out the others, synchronized by a master conductor.`;
+          } else if (lower.includes("interview") || lower.includes("question")) {
+            responseText = `🎯 **Top Interview Question for ${currentModule.title}**:\n"How would you handle scale bottlenecks and edge-case failures in ${currentModule.tag}?"\n\n*Key Tip:* Always mention trade-offs between latency, consistency, and resource overhead!`;
+          } else if (lower.includes("summary") || lower.includes("bullet")) {
+            responseText = `📌 **3-Point Executive Summary**:\n1. ${currentModule.keyPoints[0] || 'Core fundamental foundation'}\n2. ${currentModule.keyPoints[1] || 'Scalable architecture pattern'}\n3. ${currentModule.keyPoints[2] || 'Operational resiliency & speed'}`;
+          } else {
+            responseText = `Great question regarding **${currentModule.title}**! In the context of ${courseData.title}, this specifically enables predictable throughput while avoiding common pitfalls. Would you like a code walkthrough or an architectural comparison?`;
+          }
+
+          setChatMessages([...newHistory, { sender: "ai", text: responseText }]);
+          setIsChatThinking(false);
+        }, 900);
+      };
+
+      // Export Study Guide to Markdown File
+      const handleExportMarkdown = () => {
+        let md = `# CogniPath Study Guide: ${courseData.title}\n`;
+        md += `> **Difficulty:** ${courseData.difficulty} | **Estimated Time:** ${courseData.estimatedTime}\n\n`;
+        md += `## Overview\n${courseData.tagline}\n\n`;
+        md += `---\n\n`;
+
+        courseData.modules.forEach((mod, idx) => {
+          md += `### Module ${idx + 1}: ${mod.title} (${mod.tag})\n\n`;
+          md += `#### 💡 Plain English (ELI5)\n${mod.eli5}\n\n`;
+          md += `#### 🔬 Deep Technical Breakdown\n${mod.deepDive}\n\n`;
+          md += `#### 🔑 Key Takeaways\n`;
+          mod.keyPoints.forEach(kp => {
+            md += `- ${kp}\n`;
+          });
+          md += `\n#### 💻 Code / Architecture Reference\n\`\`\`python\n${mod.codeSnippet}\n\`\`\`\n\n`;
+          md += `#### ❓ Self-Assessment Question\n**Q:** ${mod.quiz.question}\n**Correct Answer:** ${mod.quiz.options[mod.quiz.correct]}\n*Explanation:* ${mod.quiz.explanation}\n\n`;
+          md += `---\n\n`;
+        });
+
+        const blob = new Blob([md], { type: "text/markdown" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `${courseData.title.toLowerCase().replace(/[^a-z0-9]/g, "_")}_study_guide.md`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+      };
+
+      return (
+        <div className={`min-h-screen ${darkMode ? 'bg-slate-950 text-slate-100' : 'bg-slate-50 text-slate-900'} transition-colors duration-200 flex flex-col`}>
+          
+          {/* Top Navigation Bar */}
+          <header className={`sticky top-0 z-50 border-b backdrop-blur-xl ${darkMode ? 'bg-slate-950/80 border-slate-800/80' : 'bg-white/80 border-slate-200'}`}>
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+              
+              {/* Brand Logo */}
+              <div className="flex items-center gap-3 cursor-pointer" onClick={() => setActiveTab("learn")}>
+                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500 flex items-center justify-center shadow-lg shadow-indigo-500/25">
+                  <i data-lucide="sparkles" className="w-5 h-5 text-white"></i>
+                </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="font-extrabold text-lg tracking-tight bg-gradient-to-r from-indigo-400 via-purple-300 to-pink-400 bg-clip-text text-transparent">
+                      CogniPath
+                    </span>
+                    <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
+                      AI v2.4
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-400 font-medium">Adaptive Knowledge Flow Engine</p>
+                </div>
+              </div>
+
+              {/* Gamification Stats */}
+              <div className="hidden md:flex items-center gap-4">
+                <div className={`flex items-center gap-2 px-3 py-1.5 rounded-full border text-xs font-semibold ${darkMode ? 'bg-slate-900 border-slate-800 text-amber-400' : 'bg-amber-50 border-amber-200 text-amber-700'}`}>
+                  <i data-lucide="zap" className="w-4 h-4 text-amber-500 fill-amber-500"></i>
+                  <span>{xp} XP</span>
+                </div>
+
+                <div className={`flex items-center gap-2 px-3 py-1.5 rounded-full border text-xs font-semibold ${darkMode ? 'bg-slate-900 border-slate-800 text-rose-400' : 'bg-rose-50 border-rose-200 text-rose-700'}`}>
+                  <i data-lucide="flame" className="w-4 h-4 text-rose-500 fill-rose-500"></i>
+                  <span>{streak} Day Streak</span>
+                </div>
+
+                <div className={`flex items-center gap-2 px-3 py-1.5 rounded-full border text-xs font-semibold ${darkMode ? 'bg-slate-900 border-slate-800 text-emerald-400' : 'bg-emerald-50 border-emerald-200 text-emerald-700'}`}>
+                  <i data-lucide="check-circle-2" className="w-4 h-4 text-emerald-500"></i>
+                  <span>{Object.keys(completedModules).length}/{courseData.modules.length} Modules Done</span>
+                </div>
+              </div>
+
+              {/* Header Actions */}
+              <div className="flex items-center gap-2 sm:gap-3">
+                <button
+                  onClick={handleExportMarkdown}
+                  className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white transition shadow-sm"
+                  title="Download Markdown Study Guide"
+                >
+                  <i data-lucide="download" className="w-4 h-4"></i>
+                  <span className="hidden sm:inline">Export Guide</span>
+                </button>
+
+                <button
+                  onClick={() => setDarkMode(!darkMode)}
+                  className={`p-2 rounded-lg border transition ${darkMode ? 'bg-slate-900 border-slate-800 text-slate-300 hover:bg-slate-800' : 'bg-slate-100 border-slate-200 text-slate-700 hover:bg-slate-200'}`}
+                  title="Toggle Theme"
+                >
+                  <i data-lucide={darkMode ? "sun" : "moon"} className="w-4 h-4"></i>
+                </button>
+              </div>
+            </div>
+          </header>
+
+          {/* Generator & Topic Search Bar */}
+          <section className={`border-b ${darkMode ? 'bg-slate-900/40 border-slate-800/80' : 'bg-white border-slate-200'}`}>
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5">
+              
+              <div className="flex flex-col lg:flex-row gap-4 items-stretch lg:items-center justify-between">
+                
+                {/* Search Input Box */}
+                <div className="flex-1 relative">
+                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                    <i data-lucide="search" className="w-4 h-4"></i>
+                  </div>
+                  <input
+                    type="text"
+                    value={customInput}
+                    onChange={(e) => setCustomInput(e.target.value)}
+                    onKeyDown={(e) => e.key === "Enter" && handleGenerate()}
+                    placeholder="Enter any topic or paste notes (e.g. Docker & Kubernetes, Quantum Algorithms, CRISPR)..."
+                    className={`w-full pl-10 pr-28 py-2.5 rounded-xl text-sm font-medium border outline-none transition ${
+                      darkMode 
+                        ? 'bg-slate-900 border-slate-700 text-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20' 
+                        : 'bg-slate-50 border-slate-300 text-slate-900 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-500/10'
+                    }`}
+                  />
+                  <button
+                    onClick={() => handleGenerate()}
+                    disabled={isGenerating}
+                    className="absolute right-1.5 top-1.5 bottom-1.5 px-4 rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white text-xs font-semibold flex items-center gap-1.5 transition shadow-sm"
+                  >
+                    {isGenerating ? (
+                      <>
+                        <i data-lucide="loader-2" className="w-3.5 h-3.5 animate-spin"></i>
+                        <span>Synthesizing...</span>
+                      </>
+                    ) : (
+                      <>
+                        <i data-lucide="wand-2" className="w-3.5 h-3.5"></i>
+                        <span>Generate</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+
+                {/* Difficulty & Mode Pill Selectors */}
+                <div className="flex items-center gap-2 overflow-x-auto pb-1 lg:pb-0">
+                  <span className="text-xs text-slate-400 font-semibold uppercase tracking-wider hidden sm:inline">Track:</span>
+                  {["Beginner", "Intermediate", "Advanced"].map((level) => (
+                    <button
+                      key={level}
+                      onClick={() => setDifficulty(level)}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition border ${
+                        difficulty === level 
+                          ? 'bg-indigo-600/20 border-indigo-500 text-indigo-300' 
+                          : darkMode 
+                            ? 'bg-slate-900 border-slate-800 text-slate-400 hover:text-slate-200' 
+                            : 'bg-slate-100 border-slate-200 text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      {level}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Quick Sample Topics Pills */}
+              <div className="mt-3 flex items-center gap-2 overflow-x-auto text-xs text-slate-400 no-scrollbar">
+                <span className="font-semibold text-slate-400 flex items-center gap-1 whitespace-nowrap">
+                  <i data-lucide="flame" className="w-3.5 h-3.5 text-indigo-400"></i> Popular Paths:
+                </span>
+                {Object.keys(DEMO_COURSES).map((topic) => (
+                  <button
+                    key={topic}
+                    onClick={() => handleGenerate(topic)}
+                    className={`whitespace-nowrap px-2.5 py-1 rounded-md transition border ${
+                      currentTopic === topic
+                        ? 'bg-indigo-500/20 border-indigo-500/50 text-indigo-300 font-medium'
+                        : darkMode
+                          ? 'bg-slate-900/60 border-slate-800 hover:bg-slate-800 text-slate-400'
+                          : 'bg-slate-100 border-slate-200 hover:bg-slate-200 text-slate-700'
+                    }`}
+                  >
+                    {topic}
+                  </button>
+                ))}
+              </div>
+
+            </div>
+          </section>
+
+          {/* Loading Animation Banner */}
+          {isGenerating && (
+            <div className="bg-gradient-to-r from-indigo-900/90 via-purple-900/90 to-indigo-900/90 border-b border-indigo-700/50 py-3 px-4 text-center">
+              <div className="max-w-md mx-auto flex items-center justify-center gap-3">
+                <div className="w-5 h-5 border-2 border-indigo-400 border-t-transparent rounded-full animate-spin"></div>
+                <p className="text-xs font-medium text-indigo-200 animate-pulse">
+                  {generationStep}
+                </p>
+              </div>
+            </div>
+          )}
+
+          {/* Main Dashboard Workspace */}
+          <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+            
+            {/* Left Column: Interactive Knowledge Flow Roadmap */}
+            <aside className="lg:col-span-4 space-y-4">
+              
+              {/* Course Header Card */}
+              <div className={`p-5 rounded-2xl border ${darkMode ? 'bg-slate-900/70 border-slate-800' : 'bg-white border-slate-200 shadow-sm'}`}>
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <span className="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-md bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
+                      {courseData.category}
+                    </span>
+                    <h1 className="text-base font-bold mt-2 text-slate-100">
+                      {courseData.title}
+                    </h1>
+                  </div>
+                  <div className="p-2.5 rounded-xl bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
+                    <i data-lucide="route" className="w-5 h-5"></i>
+                  </div>
+                </div>
+                <p className="text-xs text-slate-400 mt-2 leading-relaxed">
+                  {courseData.tagline}
+                </p>
+                <div className="mt-4 pt-3 border-t border-slate-800 flex items-center justify-between text-xs text-slate-400">
+                  <span className="flex items-center gap-1.5">
+                    <i data-lucide="clock" className="w-3.5 h-3.5 text-indigo-400"></i> {courseData.estimatedTime}
+                  </span>
+                  <span className="flex items-center gap-1.5">
+                    <i data-lucide="bar-chart-2" className="w-3.5 h-3.5 text-purple-400"></i> {courseData.difficulty}
+                  </span>
+                  <span className="flex items-center gap-1.5">
+                    <i data-lucide="layers" className="w-3.5 h-3.5 text-emerald-400"></i> {courseData.modules.length} Nodes
+                  </span>
+                </div>
+              </div>
+
+              {/* Visual Learning Path Nodes */}
+              <div className={`p-4 rounded-2xl border ${darkMode ? 'bg-slate-900/70 border-slate-800' : 'bg-white border-slate-200 shadow-sm'}`}>
+                <div className="flex items-center justify-between mb-3 px-1">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                    Knowledge Flow Roadmap
+                  </h3>
+                  <span className="text-xs font-semibold text-indigo-400">
+                    {Math.round((Object.keys(completedModules).length / courseData.modules.length) * 100)}% Complete
+                  </span>
+                </div>
+
+                {/* Linear Connected Path */}
+                <div className="space-y-2 relative">
+                  {courseData.modules.map((mod, idx) => {
+                    const isSelected = activeModuleIndex === idx;
+                    const isDone = completedModules[mod.id];
+                    return (
+                      <div key={mod.id} className="relative group">
+                        {/* Node Card */}
+                        <div
+                          onClick={() => {
+                            setActiveModuleIndex(idx);
+                            setCurrentCardIndex(0);
+                            setIsCardFlipped(false);
+                          }}
+                          className={`p-3.5 rounded-xl border cursor-pointer transition-all flex items-center justify-between gap-3 ${
+                            isSelected
+                              ? 'bg-indigo-600/15 border-indigo-500 shadow-md shadow-indigo-500/10'
+                              : isDone
+                                ? 'bg-emerald-500/5 border-emerald-500/30 hover:border-emerald-500/60'
+                                : darkMode
+                                  ? 'bg-slate-900/40 border-slate-800/80 hover:bg-slate-800/60'
+                                  : 'bg-slate-50 border-slate-200 hover:bg-slate-100'
+                          }`}
+                        >
+                          <div className="flex items-center gap-3">
+                            <div className={`w-8 h-8 rounded-lg flex items-center justify-center font-bold text-xs ${
+                              isDone
+                                ? 'bg-emerald-500 text-white shadow-sm shadow-emerald-500/30'
+                                : isSelected
+                                  ? 'bg-indigo-600 text-white shadow-sm shadow-indigo-600/30'
+                                  : darkMode
+                                    ? 'bg-slate-800 text-slate-400'
+                                    : 'bg-slate-200 text-slate-600'
+                            }`}>
+                              {isDone ? <i data-lucide="check" className="w-4 h-4"></i> : idx + 1}
+                            </div>
+                            <div>
+                              <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block">
+                                {mod.tag}
+                              </span>
+                              <h4 className={`text-xs font-semibold line-clamp-1 ${isSelected ? 'text-indigo-300' : 'text-slate-200'}`}>
+                                {mod.title}
+                              </h4>
+                            </div>
+                          </div>
+
+                          <i data-lucide="chevron-right" className={`w-4 h-4 text-slate-500 transition group-hover:translate-x-0.5 ${isSelected ? 'text-indigo-400' : ''}`}></i>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Reset Progress Button */}
+                <div className="mt-4 pt-3 border-t border-slate-800/80 flex justify-end">
+                  <button
+                    onClick={() => { setCompletedModules({}); setQuizSubmitted({}); setQuizAnswers({}); setXp(0); }}
+                    className="text-[11px] text-slate-500 hover:text-slate-400 transition"
+                  >
+                    Reset Track Progress
+                  </button>
+                </div>
+              </div>
+
+              {/* Study Mode Navigation Tabs */}
+              <div className={`p-2 rounded-2xl border grid grid-cols-4 gap-1 ${darkMode ? 'bg-slate-900/70 border-slate-800' : 'bg-white border-slate-200'}`}>
+                {[
+                  { id: "learn", label: "Lesson", icon: "book-open" },
+                  { id: "quiz", label: "Quiz", icon: "help-circle" },
+                  { id: "flashcards", label: "Cards", icon: "layers" },
+                  { id: "copilot", label: "AI Copilot", icon: "bot" }
+                ].map((tab) => (
+                  <button
+                    key={tab.id}
+                    onClick={() => setActiveTab(tab.id)}
+                    className={`py-2 px-1 rounded-xl text-xs font-semibold flex flex-col items-center gap-1 transition ${
+                      activeTab === tab.id
+                        ? 'bg-indigo-600 text-white shadow-sm shadow-indigo-600/30'
+                        : darkMode
+                          ? 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
+                          : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+                    }`}
+                  >
+                    <i data-lucide={tab.icon} className="w-4 h-4"></i>
+                    <span>{tab.label}</span>
+                  </button>
+                ))}
+              </div>
+
+            </aside>
+
+            {/* Right Column: Dynamic Interactive Learning Viewport */}
+            <section className="lg:col-span-8">
+              
+              {/* TAB 1: INTERACTIVE LESSON MODULE */}
+              {activeTab === "learn" && (
+                <div className={`p-6 rounded-2xl border space-y-6 ${darkMode ? 'bg-slate-900/70 border-slate-800' : 'bg-white border-slate-200 shadow-sm'}`}>
+                  
+                  {/* Module Header */}
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-800">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
+                          Module {activeModuleIndex + 1} of {courseData.modules.length}
+                        </span>
+                        <span className="text-xs text-slate-400 font-medium">• {currentModule.tag}</span>
+                      </div>
+                      <h2 className="text-xl font-bold mt-1 text-slate-100">
+                        {currentModule.title}
+                      </h2>
+                    </div>
+
+                    {/* ELI5 / Plain English Toggle Switch */}
+                    <button
+                      onClick={() => setEli5Mode(!eli5Mode)}
+                      className={`flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold border transition ${
+                        eli5Mode
+                          ? 'bg-amber-500/20 border-amber-500 text-amber-300 shadow-sm'
+                          : darkMode
+                            ? 'bg-slate-800 border-slate-700 text-slate-400 hover:text-slate-200'
+                            : 'bg-slate-100 border-slate-200 text-slate-700'
+                      }`}
+                    >
+                      <i data-lucide="lightbulb" className={`w-4 h-4 ${eli5Mode ? 'text-amber-400 fill-amber-400' : ''}`}></i>
+                      <span>{eli5Mode ? "ELI5 Mode: ON" : "ELI5 Mode"}</span>
+                    </button>
+                  </div>
+
+                  {/* Core Conceptual Breakdown */}
+                  <div className="space-y-4">
+                    {eli5Mode ? (
+                      <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-100 space-y-2">
+                        <div className="flex items-center gap-2 text-xs font-bold text-amber-400 uppercase tracking-wide">
+                          <i data-lucide="sparkles" className="w-4 h-4"></i>
+                          <span>Explain Like I'm 5 (Intuitive Analogy)</span>
+                        </div>
+                        <p className="text-sm leading-relaxed text-amber-200/90 font-medium">
+                          {currentModule.eli5}
+                        </p>
+                      </div>
+                    ) : (
+                      <div className="p-4 rounded-xl bg-slate-900/90 border border-slate-800 text-slate-300 leading-relaxed text-sm space-y-2">
+                        <div className="flex items-center gap-2 text-xs font-bold text-indigo-400 uppercase tracking-wide">
+                          <i data-lucide="atom" className="w-4 h-4"></i>
+                          <span>Deep Technical Breakdown</span>
+                        </div>
+                        <p className="text-slate-300 text-sm leading-relaxed">
+                          {currentModule.deepDive}
+                        </p>
+                      </div>
+                    )}
+
+                    {/* Key Takeaway Bullet Points */}
+                    <div className="p-4 rounded-xl bg-slate-950/60 border border-slate-800/80 space-y-2.5">
+                      <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-2">
+                        <i data-lucide="check-circle" className="w-4 h-4 text-emerald-400"></i>
+                        <span>Essential Takeaways</span>
+                      </h4>
+                      <ul className="space-y-2 text-xs text-slate-300">
+                        {currentModule.keyPoints.map((pt, i) => (
+                          <li key={i} className="flex items-start gap-2">
+                            <span className="w-1.5 h-1.5 rounded-full bg-indigo-400 mt-1.5 shrink-0"></span>
+                            <span>{pt}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+
+                    {/* Interactive Code / Architecture Specimen */}
+                    <div className="rounded-xl overflow-hidden border border-slate-800 bg-slate-950">
+                      <div className="px-4 py-2 bg-slate-900 border-b border-slate-800 flex items-center justify-between text-xs text-slate-400">
+                        <span className="font-mono text-[11px] text-indigo-400 font-semibold flex items-center gap-1.5">
+                          <i data-lucide="code" className="w-3.5 h-3.5"></i> Implementation Blueprint
+                        </span>
+                        <button
+                          onClick={() => navigator.clipboard.writeText(currentModule.codeSnippet)}
+                          className="hover:text-white transition flex items-center gap-1 text-[11px]"
+                        >
+                          <i data-lucide="copy" className="w-3 h-3"></i> Copy
+                        </button>
+                      </div>
+                      <pre className="p-4 text-xs font-mono text-indigo-200 overflow-x-auto leading-relaxed">
+                        <code>{currentModule.codeSnippet}</code>
+                      </pre>
+                    </div>
+                  </div>
+
+                  {/* Footer Action Bar */}
+                  <div className="pt-4 border-t border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-3">
+                    <button
+                      onClick={() => handleCompleteModule(currentModule.id)}
+                      className={`w-full sm:w-auto px-5 py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition ${
+                        completedModules[currentModule.id]
+                          ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+                          : 'bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white shadow-lg shadow-emerald-600/20'
+                      }`}
+                    >
+                      <i data-lucide={completedModules[currentModule.id] ? "check-circle-2" : "award"} className="w-4 h-4"></i>
+                      <span>{completedModules[currentModule.id] ? "Module Completed (+100 XP)" : "Mark Module Completed (+100 XP)"}</span>
+                    </button>
+
+                    <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
+                      <button
+                        onClick={() => setActiveTab("quiz")}
+                        className="px-4 py-2.5 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white flex items-center gap-1.5 transition shadow-sm"
+                      >
+                        <span>Take Recall Quiz</span>
+                        <i data-lucide="arrow-right" className="w-3.5 h-3.5"></i>
+                      </button>
+                    </div>
+                  </div>
+
+                </div>
+              )}
+
+              {/* TAB 2: ACTIVE RECALL QUIZ ARENA */}
+              {activeTab === "quiz" && (
+                <div className={`p-6 rounded-2xl border space-y-6 ${darkMode ? 'bg-slate-900/70 border-slate-800' : 'bg-white border-slate-200 shadow-sm'}`}>
+                  <div className="flex items-center justify-between pb-4 border-b border-slate-800">
+                    <div>
+                      <span className="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-purple-500/10 text-purple-400 border border-purple-500/20">
+                        Active Recall Arena
+                      </span>
+                      <h2 className="text-lg font-bold mt-1 text-slate-100">
+                        Knowledge Check: {currentModule.title}
+                      </h2>
+                    </div>
+                    <div className="text-right">
+                      <span className="text-xs font-bold text-amber-400 flex items-center gap-1">
+                        <i data-lucide="zap" className="w-4 h-4 fill-amber-400"></i> +75 XP
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="p-5 rounded-xl bg-slate-950 border border-slate-800 space-y-4">
+                    <p className="text-sm font-semibold text-slate-200 leading-relaxed">
+                      {currentModule.quiz.question}
+                    </p>
+
+                    {/* Quiz Options */}
+                    <div className="space-y-2.5 pt-2">
+                      {currentModule.quiz.options.map((option, optIdx) => {
+                        const isChosen = quizAnswers[currentModule.id] === optIdx;
+                        const isSubmitted = quizSubmitted[currentModule.id];
+                        const isCorrect = optIdx === currentModule.quiz.correct;
+
+                        let style = "bg-slate-900 border-slate-800 hover:border-slate-700 text-slate-300";
+                        if (isSubmitted) {
+                          if (isCorrect) {
+                            style = "bg-emerald-500/20 border-emerald-500 text-emerald-200 font-semibold";
+                          } else if (isChosen && !isCorrect) {
+                            style = "bg-rose-500/20 border-rose-500 text-rose-200";
+                          }
+                        } else if (isChosen) {
+                          style = "bg-indigo-600/20 border-indigo-500 text-indigo-200 font-semibold";
+                        }
+
+                        return (
+                          <div
+                            key={optIdx}
+                            onClick={() => handleSelectOption(optIdx)}
+                            className={`p-3.5 rounded-xl border text-xs cursor-pointer transition flex items-center justify-between ${style}`}
+                          >
+                            <div className="flex items-center gap-3">
+                              <span className={`w-6 h-6 rounded-md flex items-center justify-center font-bold text-[11px] ${
+                                isChosen ? 'bg-indigo-600 text-white' : 'bg-slate-800 text-slate-400'
+                              }`}>
+                                {String.fromCharCode(65 + optIdx)}
+                              </span>
+                              <span>{option}</span>
+                            </div>
+
+                            {isSubmitted && isCorrect && (
+                              <i data-lucide="check-circle" className="w-4 h-4 text-emerald-400"></i>
+                            )}
+                            {isSubmitted && isChosen && !isCorrect && (
+                              <i data-lucide="x-circle" className="w-4 h-4 text-rose-400"></i>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    {/* Explanation Reveal */}
+                    {quizSubmitted[currentModule.id] && (
+                      <div className="mt-4 p-4 rounded-xl bg-slate-900 border border-slate-800 text-xs space-y-1.5">
+                        <div className="font-bold text-indigo-400 flex items-center gap-1.5">
+                          <i data-lucide="info" className="w-3.5 h-3.5"></i>
+                          <span>Explanation & Logic Breakdown</span>
+                        </div>
+                        <p className="text-slate-300 leading-relaxed">
+                          {currentModule.quiz.explanation}
+                        </p>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Quiz Action Bar */}
+                  <div className="flex items-center justify-between pt-2">
+                    <button
+                      onClick={() => setActiveTab("learn")}
+                      className="text-xs font-semibold text-slate-400 hover:text-white transition flex items-center gap-1"
+                    >
+                      <i data-lucide="arrow-left" className="w-3.5 h-3.5"></i> Back to Lesson
+                    </button>
+
+                    {!quizSubmitted[currentModule.id] ? (
+                      <button
+                        onClick={handleSubmitQuiz}
+                        disabled={quizAnswers[currentModule.id] === undefined}
+                        className="px-5 py-2.5 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 text-white transition shadow-sm"
+                      >
+                        Submit Answer
+                      </button>
+                    ) : (
+                      <button
+                        onClick={() => setActiveTab("flashcards")}
+                        className="px-5 py-2.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white flex items-center gap-1.5 transition shadow-sm"
+                      >
+                        <span>Continue to Flashcards</span>
+                        <i data-lucide="arrow-right" className="w-3.5 h-3.5"></i>
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* TAB 3: 3D INTERACTIVE FLASHCARDS */}
+              {activeTab === "flashcards" && (
+                <div className={`p-6 rounded-2xl border space-y-6 ${darkMode ? 'bg-slate-900/70 border-slate-800' : 'bg-white border-slate-200 shadow-sm'}`}>
+                  <div className="flex items-center justify-between pb-4 border-b border-slate-800">
+                    <div>
+                      <span className="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                        Spaced Repetition Deck
+                      </span>
+                      <h2 className="text-lg font-bold mt-1 text-slate-100">
+                        Interactive Flashcards
+                      </h2>
+                    </div>
+                    <span className="text-xs font-semibold text-slate-400">
+                      Card {currentCardIndex + 1} of {currentModule.flashcards.length}
+                    </span>
+                  </div>
+
+                  {/* 3D Flippable Card */}
+                  <div className="perspective-1000 w-full min-h-[260px] cursor-pointer" onClick={handleFlipCard}>
+                    <div className={`relative w-full h-full min-h-[260px] rounded-2xl transition-transform duration-500 transform-style-3d border shadow-xl ${
+                      isCardFlipped ? 'rotate-y-180 bg-slate-900 border-indigo-500/50' : 'bg-slate-950 border-slate-800 hover:border-slate-700'
+                    }`}>
+                      
+                      {/* Front of Card */}
+                      <div className="absolute inset-0 backface-hidden p-6 flex flex-col justify-between">
+                        <div className="flex items-center justify-between text-xs text-slate-500 font-semibold uppercase tracking-wider">
+                          <span className="flex items-center gap-1">
+                            <i data-lucide="help-circle" className="w-3.5 h-3.5 text-indigo-400"></i> Question / Concept
+                          </span>
+                          <span className="text-indigo-400 text-[11px]">Click to Flip 🔄</span>
+                        </div>
+                        <div className="my-auto text-center px-4">
+                          <p className="text-base sm:text-lg font-semibold text-slate-100 leading-relaxed">
+                            {currentModule.flashcards[currentCardIndex]?.q}
+                          </p>
+                        </div>
+                        <div className="text-center text-xs text-slate-500">
+                          Press card or spacebar to reveal answer
+                        </div>
+                      </div>
+
+                      {/* Back of Card */}
+                      <div className="absolute inset-0 backface-hidden rotate-y-180 p-6 flex flex-col justify-between bg-gradient-to-br from-slate-900 to-indigo-950/40 rounded-2xl">
+                        <div className="flex items-center justify-between text-xs text-emerald-400 font-semibold uppercase tracking-wider">
+                          <span className="flex items-center gap-1">
+                            <i data-lucide="check-circle-2" className="w-3.5 h-3.5"></i> Answer & Deep Recall
+                          </span>
+                          <span className="text-slate-400 text-[11px]">Click to Flip 🔄</span>
+                        </div>
+                        <div className="my-auto text-center px-4">
+                          <p className="text-sm sm:text-base font-medium text-indigo-100 leading-relaxed">
+                            {currentModule.flashcards[currentCardIndex]?.a}
+                          </p>
+                        </div>
+                        <div className="text-center text-xs text-slate-400">
+                          Rate your recall below to optimize spaced interval
+                        </div>
+                      </div>
+
+                    </div>
+                  </div>
+
+                  {/* Spaced Repetition Mastery Rating Buttons */}
+                  <div className="grid grid-cols-3 gap-3 pt-2">
+                    <button
+                      onClick={() => handleRateCard("Hard")}
+                      className="py-2.5 px-3 rounded-xl border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 text-xs font-bold flex items-center justify-center gap-1.5 transition"
+                    >
+                      <i data-lucide="refresh-cw" className="w-3.5 h-3.5"></i>
+                      <span>Hard (Review Soon)</span>
+                    </button>
+                    <button
+                      onClick={() => handleRateCard("Good")}
+                      className="py-2.5 px-3 rounded-xl border border-amber-500/30 bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 text-xs font-bold flex items-center justify-center gap-1.5 transition"
+                    >
+                      <i data-lucide="thumbs-up" className="w-3.5 h-3.5"></i>
+                      <span>Good (+25 XP)</span>
+                    </button>
+                    <button
+                      onClick={() => handleRateCard("Easy")}
+                      className="py-2.5 px-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 text-xs font-bold flex items-center justify-center gap-1.5 transition"
+                    >
+                      <i data-lucide="check" className="w-3.5 h-3.5"></i>
+                      <span>Easy (Mastered)</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* TAB 4: AI STUDY COPILOT CHAT */}
+              {activeTab === "copilot" && (
+                <div className={`p-6 rounded-2xl border space-y-4 flex flex-col h-[560px] ${darkMode ? 'bg-slate-900/70 border-slate-800' : 'bg-white border-slate-200 shadow-sm'}`}>
+                  
+                  {/* Chat Header */}
+                  <div className="flex items-center justify-between pb-3 border-b border-slate-800 shrink-0">
+                    <div className="flex items-center gap-3">
+                      <div className="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center shadow-md shadow-indigo-600/30">
+                        <i data-lucide="bot" className="w-4 h-4 text-white"></i>
+                      </div>
+                      <div>
+                        <h3 className="text-xs font-bold text-slate-100">CogniPath AI Copilot</h3>
+                        <p className="text-[11px] text-emerald-400 flex items-center gap-1">
+                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span> Live Context: {currentModule.title}
+                        </p>
+                      </div>
+                    </div>
+
+                    <button
+                      onClick={() => setChatMessages([{ sender: "ai", text: "Chat history cleared. How can I help you learn?" }])}
+                      className="text-[11px] text-slate-500 hover:text-slate-400 transition"
+                    >
+                      Clear Chat
+                    </button>
+                  </div>
+
+                  {/* Messages Feed */}
+                  <div className="flex-1 overflow-y-auto space-y-3 pr-1 text-xs">
+                    {chatMessages.map((msg, i) => (
+                      <div key={i} className={`flex gap-2.5 ${msg.sender === 'user' ? 'justify-end' : 'justify-start'}`}>
+                        {msg.sender === 'ai' && (
+                          <div className="w-6 h-6 rounded-md bg-indigo-600/40 border border-indigo-500/40 flex items-center justify-center shrink-0 mt-0.5">
+                            <i data-lucide="sparkles" className="w-3 h-3 text-indigo-300"></i>
+                          </div>
+                        )}
+                        <div className={`p-3 rounded-xl max-w-[85%] whitespace-pre-wrap leading-relaxed ${
+                          msg.sender === 'user'
+                            ? 'bg-indigo-600 text-white rounded-br-none'
+                            : 'bg-slate-950 border border-slate-800 text-slate-200 rounded-bl-none'
+                        }`}>
+                          {msg.text}
+                        </div>
+                      </div>
+                    ))}
+
+                    {isChatThinking && (
+                      <div className="flex gap-2.5 items-center text-slate-400 text-xs">
+                        <div className="w-5 h-5 border-2 border-indigo-400 border-t-transparent rounded-full animate-spin"></div>
+                        <span className="italic">Synthesizing personalized explanation...</span>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Quick Prompt Pill Buttons */}
+                  <div className="flex items-center gap-1.5 overflow-x-auto pb-1 shrink-0 no-scrollbar">
+                    {[
+                      "Give me a real-world analogy",
+                      "How is this tested in interviews?",
+                      "Summarize in 3 bullet points"
+                    ].map((prompt, i) => (
+                      <button
+                        key={i}
+                        onClick={() => handleSendChat(prompt)}
+                        className="whitespace-nowrap px-2.5 py-1 rounded-lg bg-slate-800/80 hover:bg-slate-700/80 border border-slate-700 text-slate-300 text-[11px] font-medium transition"
+                      >
+                        {prompt}
+                      </button>
+                    ))}
+                  </div>
+
+                  {/* Chat Input Bar */}
+                  <div className="flex items-center gap-2 pt-2 border-t border-slate-800 shrink-0">
+                    <input
+                      type="text"
+                      value={chatInput}
+                      onChange={(e) => setChatInput(e.target.value)}
+                      onKeyDown={(e) => e.key === "Enter" && handleSendChat()}
+                      placeholder="Ask anything about this module..."
+                      className="flex-1 px-3.5 py-2 rounded-xl text-xs bg-slate-950 border border-slate-800 text-white outline-none focus:border-indigo-500 transition"
+                    />
+                    <button
+                      onClick={() => handleSendChat()}
+                      disabled={isChatThinking}
+                      className="p-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white transition shadow-sm"
+                    >
+                      <i data-lucide="send" className="w-4 h-4"></i>
+                    </button>
+                  </div>
+
+                </div>
+              )}
+
+            </section>
+
+          </main>
+
+          {/* Footer Bar */}
+          <footer className={`border-t py-6 mt-12 text-center text-xs text-slate-500 ${darkMode ? 'bg-slate-950 border-slate-900' : 'bg-slate-100 border-slate-200'}`}>
+            <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <span className="font-bold text-slate-400">CogniPath</span>
+                <span>• Built for the Build Beyond Hackathon</span>
+              </div>
+              <div className="flex items-center gap-4 text-slate-400">
+                <span>Adaptive Learning Engine</span>
+                <span>Active Recall Protocol</span>
+                <span>Full Offline / Self-Contained Capability</span>
+              </div>
+            </div>
+          </footer>
+
+        </div>
+      );
+    }
+
+    // Mount App
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
